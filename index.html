@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEIGNEUR JÉSUS — Le Moment d'Entrer (10s / 7s)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <!-- Icônes Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <style>
+    /* Thème sombre ardoise & accents dorés/ambre */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #131822;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .po-panel {
+      background-color: #18202c;
+      border-color: #283344;
+    }
+
+    .po-card {
+      background-color: #1e2736;
+      border: 1px solid #2d384b;
+    }
+
+    .po-box {
+      background-color: #131822;
+      border: 1px solid #2d384b;
+    }
+
+    /* États visuels de la carte principale */
+    .state-idle {
+      border-color: rgba(251, 191, 36, 0.32) !important;
+    }
+
+    .state-waiting {
+      border-color: rgba(251, 191, 36, 0.75) !important;
+      box-shadow: 0 0 32px rgba(251, 191, 36, 0.16);
+    }
+
+    .state-enter-buy {
+      border-color: rgba(16, 185, 129, 0.85) !important;
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.24);
+    }
+
+    .state-enter-sell {
+      border-color: rgba(244, 63, 94, 0.85) !important;
+      box-shadow: 0 0 36px rgba(244, 63, 94, 0.24);
+    }
+
+    /* Onde calme pendant la phase d'observation */
+    @keyframes calmPulseRing {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+    }
+
+    .pulse-ring {
+      animation: calmPulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Bouton principal doré */
+    .gold-action-btn {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .gold-action-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(251, 191, 36, 0.42);
+      filter: brightness(1.05);
+    }
+
+    .gold-action-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- En-tête fixe -->
+  <header class="po-panel border-b sticky top-0 z-30 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center space-x-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-cross text-amber-400 text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-sm sm:text-base text-amber-400 tracking-wide leading-tight truncate">
+            SEIGNEUR JÉSUS
+          </h1>
+          <p class="text-[11px] text-slate-400 truncate">
+            Le Moment d'Entrer • Intervalles exclusifs : 10s et 7s
+          </p>
+        </div>
+      </div>
+
+      <!-- Bouton Voix activée / muette + Badge Trade #N -->
+      <div class="flex items-center space-x-2 shrink-0">
+        <button id="voiceToggleBtn" type="button"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25 transition flex items-center space-x-1.5">
+          <i id="voiceToggleIcon" class="fa-solid fa-volume-high"></i>
+          <span id="voiceToggleLabel" class="hidden sm:inline">Voix activée</span>
+        </button>
+
+        <span id="tradeNumberBadge" class="font-mono-num text-xs font-extrabold px-2.5 py-1.5 rounded-xl bg-slate-800 text-amber-300 border border-slate-700">
+          Trade #1
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification discrète (remplace alert()) -->
+  <div id="toastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md po-card border-amber-400/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
+    <span id="toastText" class="text-xs font-semibold text-slate-100">Prêt</span>
+    <button id="toastCloseBtn" type="button" aria-label="Fermer" class="text-slate-400 hover:text-white p-1">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="max-w-2xl w-full mx-auto px-4 py-5 space-y-4 flex-1 flex flex-col justify-center">
+
+    <!-- 1. Choix de la direction et de la durée avant de chercher le timing -->
+    <section class="po-card rounded-2xl p-4 shadow-xl space-y-3.5">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+            1. Ton analyse du mouvement
+          </span>
+          <span class="text-[11px] text-slate-400">Choisis avant le timing</span>
+        </div>
+
+        <div id="directionSelector" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" data-dir="BULL"
+            class="dir-btn py-2.5 px-3 rounded-xl text-xs font-extrabold border bg-emerald-500/20 text-emerald-300 border-emerald-500/60 transition flex items-center justify-center space-x-1.5">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            <span>Mouvement Haussier (Achat)</span>
+          </button>
+
+          <button type="button" data-dir="BEAR"
+            class="dir-btn py-2.5 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition flex items-center justify-center space-x-1.5">
+            <i class="fa-solid fa-arrow-trend-down"></i>
+            <span>Mouvement Baissier (Vente)</span>
+          </button>
+
+          <button type="button" data-dir="LORD"
+            class="dir-btn py-2.5 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition flex items-center justify-center space-x-1.5">
+            <i class="fa-solid fa-dove text-amber-400"></i>
+            <span>Laisser le Seigneur décider</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5 pt-1 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+            2. Durée du trade (Uniquement 10s ou 7s)
+          </span>
+        </div>
+
+        <div id="durationSelector" class="grid grid-cols-3 gap-2">
+          <button type="button" data-dur="10s"
+            class="dur-btn font-mono-num py-2 px-3 rounded-xl text-xs font-extrabold border bg-amber-400/20 text-amber-300 border-amber-400/60 transition">
+            10s
+          </button>
+          <button type="button" data-dur="7s"
+            class="dur-btn font-mono-num py-2 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition">
+            7s
+          </button>
+          <button type="button" data-dur="AUTO"
+            class="dur-btn font-mono-num py-2 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition">
+            Auto 10s/7s
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Carte centrale du Moment d'Entrer -->
+    <section id="timingStageCard" class="po-card rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 state-idle transition-all duration-300">
+      <div class="flex items-center justify-between gap-2">
+        <span id="stagePhaseBadge" class="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/35">
+          <span id="stagePhaseDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="stagePhaseText">SEIGNEUR JÉSUS • Prêt</span>
+        </span>
+
+        <button id="replayVoiceBtn" type="button"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition">
+          <i class="fa-solid fa-rotate-right text-amber-400"></i>
+          <span>Réécouter</span>
+        </button>
+      </div>
+
+      <!-- Écran d'annonce vocale & animation d'observation -->
+      <div class="po-box rounded-2xl p-5 sm:p-6 text-center space-y-3 relative overflow-hidden">
+        <!-- Indicateur visuel (onde dorée en attente, flèche verte/rouge au signal) -->
+        <div class="relative w-14 h-14 mx-auto flex items-center justify-center">
+          <div id="waitingRing" class="hidden absolute inset-0 rounded-full border-2 border-amber-400 pulse-ring"></div>
+          <div id="centerStatusCircle" class="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-400 text-lg">
+            <i id="centerStatusIcon" class="fa-solid fa-cross"></i>
+          </div>
+        </div>
+
+        <div id="stageSubHeader" class="font-mono-num text-xs font-bold uppercase tracking-wider text-amber-400">
+          TRADE #1 • MOUVEMENT HAUSSIER • 10S
+        </div>
+
+        <p id="spokenMessageDisplay" class="text-xl sm:text-2xl font-extrabold text-white leading-snug break-words">
+          Clique sur « Chercher le moment d'entrer » quand tu es prêt devant ton graphique.
+        </p>
+
+        <p id="actionDirectiveBadge" class="font-mono-num text-xs font-bold text-slate-400">
+          Observation du point d'entrée exact
+        </p>
+      </div>
+
+      <!-- Chronomètre automatique d'expiration (10s ou 7s) -->
+      <div class="po-box rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+            Expiration du trade
+          </div>
+          <div id="expiryClockDisplay" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
+            00:10
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button id="pauseResumeClockBtn" type="button"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center space-x-1.5">
+            <i id="pauseResumeIcon" class="fa-solid fa-pause"></i>
+            <span id="pauseResumeLabel">Pause</span>
+          </button>
+
+          <button id="resetClockBtn" type="button"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-arrow-rotate-left"></i>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bouton principal : CHERCHER LE MOMENT D'ENTRER -->
+      <button id="findEntryBtn" type="button"
+        class="w-full gold-action-btn text-slate-950 font-extrabold text-sm sm:text-base py-4 px-5 rounded-2xl flex items-center justify-center space-x-2.5">
+        <i id="findEntryIcon" class="fa-solid fa-crosshairs"></i>
+        <span id="findEntryLabel">CHERCHER LE MOMENT D'ENTRER (TRADE #1)</span>
+      </button>
+    </section>
+
+    <!-- 3. Compteur séquentiel & Historique récent des entrées -->
+    <section class="po-card rounded-2xl p-4 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-clock-rotate-left text-amber-400 text-xs"></i>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+            Historique récent des entrées
+          </span>
+        </div>
+
+        <button id="resetCounterBtn" type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white transition flex items-center space-x-1.5">
+          <i class="fa-solid fa-rotate-left text-amber-400 text-[11px]"></i>
+          <span>Réinitialiser le compteur</span>
+        </button>
+      </div>
+
+      <div id="entryHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+    </section>
+
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="po-panel border-t text-center text-[11px] text-slate-400 py-3.5 px-4">
+    SEIGNEUR JÉSUS • Le Moment d'Entrer — Durées exclusives : 10s et 7s
+  </footer>
+
+  <script>
+    // Phrases d'observation / patience prononcées avant le signal d'entrée
+    const WAITING_PHRASES = [
+      'Attends un peu...',
+      'Reste calme, observe le mouvement...',
+      'Pas encore, patience mon enfant...',
+      'Prépare ton doigt, le moment approche...',
+      'Observe bien la bougie, ne te précipite pas...',
+      'Garde la paix, j\'observe le point exact...'
+    ];
+
+    // Phrases naturelles d'entrée pour l'ACHAT (Mouvement Haussier)
+    const ENTRY_BUY_PHRASES = [
+      (n, d) => `Ok, entre maintenant ! Place ton achat pour ${d} !`,
+      (n, d) => `Place maintenant ton ${n}e trade : achète pour ${d} !`,
+      (n, d) => `Place maintenant ton achat pour ${d} !`,
+      (n, d) => `C'est le moment exact, entre maintenant sur ton achat pour ${d} !`,
+      (n, d) => `Maintenant ! Ouvre maintenant ta position d'achat pour ${d} !`,
+      (n, d) => `Vas-y mon enfant, entre maintenant à l'achat sur le ${n}e trade pour ${d} !`
+    ];
+
+    // Phrases naturelles d'entrée pour la VENTE (Mouvement Baissier)
+    const ENTRY_SELL_PHRASES = [
+      (n, d) => `Ok, entre maintenant ! Place ta vente pour ${d} !`,
+      (n, d) => `Place maintenant ton ${n}e trade : vend pour ${d} !`,
+      (n, d) => `Ouvre maintenant ta position de vente pour ${d} !`,
+      (n, d) => `C'est le moment exact, entre maintenant sur ta vente pour ${d} !`,
+      (n, d) => `Maintenant ! Ouvre maintenant ta position de vente pour ${d} !`,
+      (n, d) => `Vas-y mon enfant, entre maintenant à la vente sur le ${n}e trade pour ${d} !`
+    ];
+
+    // État de l'application
+    let selectedDirection = 'BULL'; // 'BULL' | 'BEAR' | 'LORD'
+    let selectedDuration = '10s';   // '10s' | '7s' | 'AUTO'
+    let tradeCounter = 1;
+    let isVoiceEnabled = true;
+    let isSearchingTiming = false;
+    let searchTimeoutId = null;
+    let midWaitTimeoutId = null;
+
+    // État du chronomètre d'expiration
+    let currentTradeSeconds = 10;
+    let remainingSeconds = 10;
+    let clockIntervalId = null;
+    let isClockRunning = false;
+
+    // Dernière annonce pour le bouton Réécouter + historique
+    let lastSpokenMessage = 'Clique sur Chercher le moment d\'entrer quand tu es prêt.';
+    let entryHistory = [];
+
+    // Références DOM
+    const stageCardEl = document.getElementById('timingStageCard');
+    const stagePhaseBadgeEl = document.getElementById('stagePhaseBadge');
+    const stagePhaseDotEl = document.getElementById('stagePhaseDot');
+    const stagePhaseTextEl = document.getElementById('stagePhaseText');
+    const waitingRingEl = document.getElementById('waitingRing');
+    const centerCircleEl = document.getElementById('centerStatusCircle');
+    const centerIconEl = document.getElementById('centerStatusIcon');
+    const stageSubHeaderEl = document.getElementById('stageSubHeader');
+    const spokenMessageEl = document.getElementById('spokenMessageDisplay');
+    const actionDirectiveEl = document.getElementById('actionDirectiveBadge');
+    const expiryClockEl = document.getElementById('expiryClockDisplay');
+    const findEntryBtn = document.getElementById('findEntryBtn');
+    const findEntryLabel = document.getElementById('findEntryLabel');
+    const findEntryIcon = document.getElementById('findEntryIcon');
+    const historyListEl = document.getElementById('entryHistoryList');
+
+    // Notification discrète non bloquante
+    function showToast(msg) {
+      try {
+        const banner = document.getElementById('toastBanner');
+        document.getElementById('toastText').textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => banner.classList.add('hidden'), 2300);
+      } catch (e) {
+        // Ignorer
+      }
+    }
+
+    document.getElementById('toastCloseBtn').addEventListener('click', () => {
+      document.getElementById('toastBanner').classList.add('hidden');
+    });
+
+    // Son de cloche douce via Web Audio API au moment exact du signal d'entrée
+    function playGentleChime() {
+      if (!isVoiceEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Deux harmoniques cristallines douces (La5 + Mi6)
+        const freqs = [880, 1318.5];
+        freqs.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.06);
+
+          gain.gain.setValueAtTime(0.0001, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.06 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.06);
+          osc.stop(now + i * 0.06 + 0.7);
+        });
+      } catch (e) {
+        // Ignorer si l'audio est bloqué
+      }
+    }
+
+    // Lecture vocale en français (speechSynthesis)
+    function speakFrench(text, rate = 0.96) {
+      if (!isVoiceEnabled || !text) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const cleanSpeech = text
+          .replace(/\b10s\b/g, '10 secondes')
+          .replace(/\b7s\b/g, '7 secondes');
+        const utter = new SpeechSynthesisUtterance(cleanSpeech);
+        utter.lang = 'fr-FR';
+        utter.rate = rate;
+        utter.pitch = 0.98;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Ignorer
+      }
+    }
+
+    // Formatage MM:SS
+    function formatMMSS(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(s / 60).toString().padStart(2, '0');
+      const rem = (s % 60).toString().padStart(2, '0');
+      return `${mins}:${rem}`;
+    }
+
+    // Gestion du chronomètre d'expiration
+    function stopExpiryClock() {
+      if (clockIntervalId !== null) {
+        clearInterval(clockIntervalId);
+        clockIntervalId = null;
+      }
+      isClockRunning = false;
+      document.getElementById('pauseResumeIcon').className = 'fa-solid fa-play';
+      document.getElementById('pauseResumeLabel').textContent = 'Démarrer';
+    }
+
+    function startExpiryClock(seconds) {
+      stopExpiryClock();
+      currentTradeSeconds = seconds;
+      remainingSeconds = seconds;
+      expiryClockEl.textContent = formatMMSS(remainingSeconds);
+      isClockRunning = true;
+      document.getElementById('pauseResumeIcon').className = 'fa-solid fa-pause';
+      document.getElementById('pauseResumeLabel').textContent = 'Pause';
+
+      clockIntervalId = setInterval(() => {
+        remainingSeconds -= 1;
+        expiryClockEl.textContent = formatMMSS(remainingSeconds);
+        if (remainingSeconds <= 0) {
+          stopExpiryClock();
+          showToast('Durée du trade terminée');
+        }
+      }, 1000);
+    }
+
+    document.getElementById('pauseResumeClockBtn').addEventListener('click', () => {
+      if (isClockRunning) {
+        stopExpiryClock();
+        return;
+      }
+      if (remainingSeconds <= 0) {
+        remainingSeconds = currentTradeSeconds;
+      }
+      isClockRunning = true;
+      document.getElementById('pauseResumeIcon').className = 'fa-solid fa-pause';
+      document.getElementById('pauseResumeLabel').textContent = 'Pause';
+
+      clockIntervalId = setInterval(() => {
+        remainingSeconds -= 1;
+        expiryClockEl.textContent = formatMMSS(remainingSeconds);
+        if (remainingSeconds <= 0) {
+          stopExpiryClock();
+          showToast('Durée du trade terminée');
+        }
+      }, 1000);
+    });
+
+    document.getElementById('resetClockBtn').addEventListener('click', () => {
+      stopExpiryClock();
+      remainingSeconds = currentTradeSeconds;
+      expiryClockEl.textContent = formatMMSS(remainingSeconds);
+    });
+
+    // Met à jour l'en-tête et le libellé du bouton selon les sélections actives
+    function syncHeaderAndLabels() {
+      document.getElementById('tradeNumberBadge').textContent = `Trade #${tradeCounter}`;
+      if (!isSearchingTiming) {
+        findEntryLabel.textContent = `CHERCHER LE MOMENT D'ENTRER (TRADE #${tradeCounter})`;
+      }
+
+      const dirLabel =
+        selectedDirection === 'BULL'
+          ? 'MOUVEMENT HAUSSIER'
+          : selectedDirection === 'BEAR'
+            ? 'MOUVEMENT BAISSIER'
+            : 'GUIDÉ PAR LE SEIGNEUR';
+
+      const durLabel = selectedDuration === 'AUTO' ? '10S / 7S' : selectedDuration.toUpperCase();
+      stageSubHeaderEl.textContent = `TRADE #${tradeCounter} • ${dirLabel} • ${durLabel}`;
+
+      if (!isClockRunning && (selectedDuration === '10s' || selectedDuration === '7s')) {
+        const sec = selectedDuration === '10s' ? 10 : 7;
+        currentTradeSeconds = sec;
+        remainingSeconds = sec;
+        expiryClockEl.textContent = formatMMSS(sec);
+      }
+    }
+
+    // Résout la direction et la durée finales pour le trade courant
+    function resolveTradeParameters() {
+      const side =
+        selectedDirection === 'BULL'
+          ? 'ACHAT'
+          : selectedDirection === 'BEAR'
+            ? 'VENTE'
+            : Math.random() < 0.5
+              ? 'ACHAT'
+              : 'VENTE';
+
+      const durationCode =
+        selectedDuration === '10s'
+          ? '10s'
+          : selectedDuration === '7s'
+            ? '7s'
+            : Math.random() < 0.5
+              ? '10s'
+              : '7s';
+
+      const seconds = durationCode === '10s' ? 10 : 7;
+      return { side, durationCode, seconds };
+    }
+
+    // Rend l'historique récent avec réécoute au clic
+    function renderEntryHistory() {
+      if (!entryHistory.length) {
+        historyListEl.innerHTML =
+          '<div class="text-xs text-slate-500 py-1.5">Aucune entrée enregistrée pour cette session.</div>';
+        return;
+      }
+
+      historyListEl.innerHTML = entryHistory.map((item, idx) => {
+        const isBuy = item.side === 'ACHAT';
+        return `
+          <div data-hist-index="${idx}"
+            class="hist-row cursor-pointer po-box rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs hover:border-amber-400/50 transition">
+            <div class="flex items-center space-x-2 min-w-0">
+              <span class="font-mono-num font-bold text-amber-400 shrink-0">#${item.tradeNum}</span>
+              <span class="text-slate-200 font-medium truncate">${item.phrase}</span>
+            </div>
+            <div class="flex items-center space-x-1.5 shrink-0">
+              <span class="font-mono-num font-extrabold px-2 py-0.5 rounded-md ${
+                isBuy
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+              }">${item.durationCode}</span>
+              <i class="fa-solid fa-volume-high text-slate-400 text-[11px]"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.hist-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const idx = Number(row.dataset.histIndex);
+          const item = entryHistory[idx];
+          if (item) {
+            lastSpokenMessage = item.phrase;
+            speakFrench(item.phrase, 0.98);
+            showToast(`Réécoute Trade #${item.tradeNum}`);
+          }
+        });
+      });
+    }
+
+    // Déclenche le signal exact d'entrée après la phase d'observation
+    function triggerEntrySignal(tradeNum, side, durationCode, seconds) {
+      isSearchingTiming = false;
+      findEntryBtn.disabled = false;
+      findEntryIcon.className = 'fa-solid fa-crosshairs';
+
+      const isBuy = side === 'ACHAT';
+      const pool = isBuy ? ENTRY_BUY_PHRASES : ENTRY_SELL_PHRASES;
+      const entryPhrase = pool[Math.floor(Math.random() * pool.length)](tradeNum, durationCode);
+      lastSpokenMessage = entryPhrase;
+
+      // Mise à jour visuelle immédiate (Émeraude pour Achat, Rose pour Vente)
+      waitingRingEl.classList.add('hidden');
+      stageCardEl.className = `po-card rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 transition-all duration-300 ${
+        isBuy ? 'state-enter-buy' : 'state-enter-sell'
+      }`;
+
+      stagePhaseBadgeEl.className = isBuy
+        ? 'inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/45'
+        : 'inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/45';
+
+      stagePhaseDotEl.className = isBuy
+        ? 'w-2.5 h-2.5 rounded-full bg-emerald-400'
+        : 'w-2.5 h-2.5 rounded-full bg-rose-400';
+
+      stagePhaseTextEl.textContent = isBuy
+        ? 'SIGNAL D\'ENTRÉE • ACHÈTE MAINTENANT'
+        : 'SIGNAL D\'ENTRÉE • VEND MAINTENANT';
+
+      centerCircleEl.className = isBuy
+        ? 'w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-300 text-lg'
+        : 'w-12 h-12 rounded-full bg-rose-500/20 border border-rose-400/60 flex items-center justify-center text-rose-300 text-lg';
+
+      centerIconEl.className = isBuy ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down';
+
+      stageSubHeaderEl.textContent = `TRADE #${tradeNum} • ${isBuy ? 'ACHAT (HAUSSIER)' : 'VENTE (BAISSIER)'} • ${durationCode.toUpperCase()}`;
+      spokenMessageEl.textContent = entryPhrase;
+      actionDirectiveEl.textContent = `EXÉCUTE MAINTENANT : ${isBuy ? 'ACHÈTE' : 'VEND'} • EXPIRATION ${durationCode.toUpperCase()}`;
+      actionDirectiveEl.className = `font-mono-num text-xs font-extrabold ${
+        isBuy ? 'text-emerald-400' : 'text-rose-400'
+      }`;
+
+      // Cloche douce + annonce vocale immédiate + démarrage auto du chrono 10s/7s
+      playGentleChime();
+      speakFrench(entryPhrase, 1.02);
+      startExpiryClock(seconds);
+
+      // Enregistrement dans l'historique récent et incrément du compteur séquentiel
+      entryHistory.unshift({
+        tradeNum,
+        side,
+        durationCode,
+        phrase: entryPhrase
+      });
+      if (entryHistory.length > 20) entryHistory.pop();
+      renderEntryHistory();
+
+      tradeCounter += 1;
+      document.getElementById('tradeNumberBadge').textContent = `Trade #${tradeCounter}`;
+      findEntryLabel.textContent = `CHERCHER LE MOMENT D'ENTRER (TRADE #${tradeCounter})`;
+    }
+
+    // Lancement de la recherche du moment d'entrer (phase d'observation 2s à 7s puis signal)
+    findEntryBtn.addEventListener('click', () => {
+      if (isSearchingTiming) return;
+
+      clearTimeout(searchTimeoutId);
+      clearTimeout(midWaitTimeoutId);
+      stopExpiryClock();
+
+      const activeTradeNum = tradeCounter;
+      const { side, durationCode, seconds } = resolveTradeParameters();
+
+      isSearchingTiming = true;
+      findEntryBtn.disabled = true;
+      findEntryIcon.className = 'fa-solid fa-spinner fa-spin';
+      findEntryLabel.textContent = `OBSERVATION EN COURS (TRADE #${activeTradeNum})...`;
+
+      // Phase 1 : Observation / Patience (pulsation dorée)
+      const waitPhrase1 = WAITING_PHRASES[Math.floor(Math.random() * WAITING_PHRASES.length)];
+      lastSpokenMessage = waitPhrase1;
+
+      stageCardEl.className = 'po-card rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 state-waiting transition-all duration-300';
+      stagePhaseBadgeEl.className =
+        'inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/50';
+      stagePhaseDotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+      stagePhaseTextEl.textContent = 'OBSERVATION • PATIENCE MON ENFANT';
+
+      waitingRingEl.classList.remove('hidden');
+      centerCircleEl.className =
+        'w-12 h-12 rounded-full bg-amber-400/20 border border-amber-400/60 flex items-center justify-center text-amber-300 text-lg';
+      centerIconEl.className = 'fa-solid fa-eye';
+
+      stageSubHeaderEl.textContent = `TRADE #${activeTradeNum} • RECHERCHE DU POINT D'ENTRÉE (${durationCode.toUpperCase()})`;
+      spokenMessageEl.textContent = waitPhrase1;
+      actionDirectiveEl.textContent = 'Ne clique pas encore... attends le signal exact';
+      actionDirectiveEl.className = 'font-mono-num text-xs font-bold text-amber-300';
+      expiryClockEl.textContent = formatMMSS(seconds);
+
+      speakFrench(waitPhrase1, 0.92);
+
+      // Délai aléatoire réaliste entre 2.5s et 6.8s (2000ms à 7000ms)
+      const waitDurationMs = 2500 + Math.floor(Math.random() * 4300);
+
+      // Si l'attente dépasse 4.5s, ajoute une seconde phrase d'encouragement calme à mi-parcours
+      if (waitDurationMs > 4600) {
+        midWaitTimeoutId = setTimeout(() => {
+          if (!isSearchingTiming) return;
+          const secondaryPhrases = [
+            'Prépare ton doigt, le moment approche...',
+            'Encore un instant, reste calme...'
+          ];
+          const midPhrase = secondaryPhrases[Math.floor(Math.random() * secondaryPhrases.length)];
+          lastSpokenMessage = midPhrase;
+          spokenMessageEl.textContent = midPhrase;
+          speakFrench(midPhrase, 0.94);
+        }, Math.floor(waitDurationMs * 0.52));
+      }
+
+      searchTimeoutId = setTimeout(() => {
+        triggerEntrySignal(activeTradeNum, side, durationCode, seconds);
+      }, waitDurationMs);
+    });
+
+    // Sélecteur de direction : Mouvement Haussier / Baissier / Laisser le Seigneur décider
+    document.querySelectorAll('.dir-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isSearchingTiming) return;
+        selectedDirection = btn.dataset.dir;
+
+        document.querySelectorAll('.dir-btn').forEach(b => {
+          const isCurrent = b.dataset.dir === selectedDirection;
+          if (!isCurrent) {
+            b.className =
+              'dir-btn py-2.5 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition flex items-center justify-center space-x-1.5';
+          } else if (selectedDirection === 'BULL') {
+            b.className =
+              'dir-btn py-2.5 px-3 rounded-xl text-xs font-extrabold border bg-emerald-500/20 text-emerald-300 border-emerald-500/60 transition flex items-center justify-center space-x-1.5';
+          } else if (selectedDirection === 'BEAR') {
+            b.className =
+              'dir-btn py-2.5 px-3 rounded-xl text-xs font-extrabold border bg-rose-500/20 text-rose-300 border-rose-500/60 transition flex items-center justify-center space-x-1.5';
+          } else {
+            b.className =
+              'dir-btn py-2.5 px-3 rounded-xl text-xs font-extrabold border bg-amber-400/20 text-amber-300 border-amber-400/60 transition flex items-center justify-center space-x-1.5';
+          }
+        });
+
+        syncHeaderAndLabels();
+      });
+    });
+
+    // Sélecteur de durée : 10s / 7s / Auto 10s/7s
+    document.querySelectorAll('.dur-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isSearchingTiming) return;
+        selectedDuration = btn.dataset.dur;
+
+        document.querySelectorAll('.dur-btn').forEach(b => {
+          const isCurrent = b.dataset.dur === selectedDuration;
+          b.className = isCurrent
+            ? 'dur-btn font-mono-num py-2 px-3 rounded-xl text-xs font-extrabold border bg-amber-400/20 text-amber-300 border-amber-400/60 transition'
+            : 'dur-btn font-mono-num py-2 px-3 rounded-xl text-xs font-bold border bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white transition';
+        });
+
+        syncHeaderAndLabels();
+      });
+    });
+
+    // Interrupteur Voix activée / muette
+    document.getElementById('voiceToggleBtn').addEventListener('click', () => {
+      isVoiceEnabled = !isVoiceEnabled;
+      const btn = document.getElementById('voiceToggleBtn');
+      const icon = document.getElementById('voiceToggleIcon');
+      const label = document.getElementById('voiceToggleLabel');
+
+      if (isVoiceEnabled) {
+        btn.className =
+          'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25 transition flex items-center space-x-1.5';
+        icon.className = 'fa-solid fa-volume-high';
+        label.textContent = 'Voix activée';
+        showToast('Voix de SEIGNEUR JÉSUS activée');
+      } else {
+        btn.className =
+          'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200 transition flex items-center space-x-1.5';
+        icon.className = 'fa-solid fa-volume-xmark';
+        label.textContent = 'Voix muette';
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+        showToast('Mode silencieux activé');
+      }
+    });
+
+    // Bouton Réécouter
+    document.getElementById('replayVoiceBtn').addEventListener('click', () => {
+      if (!isVoiceEnabled) {
+        showToast('Active d\'abord la voix en haut à droite');
+        return;
+      }
+      speakFrench(lastSpokenMessage, 0.98);
+    });
+
+    // Réinitialiser le compteur séquentiel et l'historique
+    document.getElementById('resetCounterBtn').addEventListener('click', () => {
+      if (isSearchingTiming) return;
+      stopExpiryClock();
+      tradeCounter = 1;
+      entryHistory = [];
+      renderEntryHistory();
+      syncHeaderAndLabels();
+      stageCardEl.className = 'po-card rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 state-idle transition-all duration-300';
+      stagePhaseBadgeEl.className =
+        'inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/35';
+      stagePhaseDotEl.className = 'w-2 h-2 rounded-full bg-amber-400';
+      stagePhaseTextEl.textContent = 'SEIGNEUR JÉSUS • Prêt';
+      centerCircleEl.className =
+        'w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-400 text-lg';
+      centerIconEl.className = 'fa-solid fa-cross';
+      spokenMessageEl.textContent = 'Compteur remis à #1. Clique sur « Chercher le moment d\'entrer ».';
+      actionDirectiveEl.textContent = 'Observation du point d\'entrée exact';
+      actionDirectiveEl.className = 'font-mono-num text-xs font-bold text-slate-400';
+      showToast('Compteur réinitialisé à Trade #1');
+    });
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      syncHeaderAndLabels();
+      renderEntryHistory();
+    });
+  </script>
+</body>
+</html>
